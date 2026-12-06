@@ -123,6 +123,10 @@ function harness() {
   return { React, render }
 }
 
+/** The bundle's own dictionaries, so tests never keep a second copy. */
+let DICTIONARIES = { zh: {}, en: {} }
+let currentLocale = 'zh'
+
 /** Load the bundle under a fake loader and return its exports. */
 async function loadBundle(React) {
   let captured
@@ -130,6 +134,7 @@ async function loadBundle(React) {
     __ModuleLoader__: { load({ id, factory }) { captured = { id, exports: factory(() => React) } } },
   }
   await import(`file://${new URL('../lib/client.js', import.meta.url).pathname}?v=${Math.random()}`)
+  DICTIONARIES = captured.exports.dictionaries
   return captured
 }
 
@@ -145,7 +150,17 @@ function applyWithStubs(exports) {
         registered.push(['locale.register', namespace, Object.keys(dictionaries)])
         return () => {}
       },
-      bind: (namespace) => (key) => `${namespace}:${key}`,
+      // A real translator resolves keys against the active language, so the
+      // stub must too: returning the bare key would hide every label.
+      // Behaves like the host's translator: resolves the key against the
+      // active language, and fills {placeholders}. Returning the bare key would
+      // hide every label the tests are meant to read.
+      bind: (namespace) => (key, values) => {
+        const dictionary = currentLocale === 'zh' ? DICTIONARIES.zh : DICTIONARIES.en
+        const template = dictionary?.[key] ?? key
+        if (values === undefined) return template
+        return template.replace(/\{(\w+)\}/g, (whole, name) => (values[name] === undefined ? whole : String(values[name])))
+      },
     },
     slots: {
       inject(owner, fn) { registered.push(['slots.inject', owner]); return fn() },
@@ -236,12 +251,16 @@ test('the tab label resolves through the locale service, not a literal', async (
   assert.deepEqual(dictionaries[2].sort(), ['en', 'zh'])
 
   const options = registered.find(([kind]) => kind === 'slots.register')[1]
-  // The stub bind prefixes the namespace, so a resolved key proves the label
-  // comes from the dictionaries rather than being hardcoded.
-  assert.equal(options.label(), 'dsh-cost-tab:tab')
+  // The stub translator resolves against the real dictionary, so a Chinese
+  // label proves the tab reads it rather than carrying a hardcoded string.
+  assert.equal(options.label(), '费用')
+
+  currentLocale = 'en'
+  assert.equal(options.label(), 'Cost')
 })
 
 test('the panel renders the tree total, the split, and every subagent', async () => {
+  currentLocale = 'zh'
   const { React, render } = harness()
   const captured = await loadBundle(React)
   serve({ ok: true, value: PAYLOAD })
@@ -303,6 +322,7 @@ test('an English locale renders English labels', async () => {
   serve({ ok: true, value: PAYLOAD })
 
   const { panel } = applyWithStubs(captured.exports)
+  currentLocale = 'en'
   const props = { sessionId: 'abc', useProjection: () => undefined, locale: { getLocale: () => ({ active: 'en' }) } }
   const strings = stringsOf((await render(panel, props)).element).join(' | ')
   assert.match(strings, /This session cost/)
@@ -325,13 +345,15 @@ test('the panel starts exactly one poll timer per mount', async () => {
 })
 
 test('a host without useProjection still renders instead of blanking', async () => {
+  currentLocale = 'zh'
   const { React, render } = harness()
   const captured = await loadBundle(React)
   serve({ ok: true, value: PAYLOAD })
 
   const { panel } = applyWithStubs(captured.exports)
   // An older slot contract may not pass the selector at all. The panel must
-  // still render, and must not skip a hook to get there.
+  // still render, and must not skip a hook to get there. `t` comes from the
+  // wrapper, so it is not part of these props.
   const props = { sessionId: 'abc', locale: { getLocale: () => ({ active: 'zh' }) } }
   const strings = stringsOf((await render(panel, props)).element).join(' | ')
   assert.match(strings, /本会话花费/)
@@ -339,6 +361,7 @@ test('a host without useProjection still renders instead of blanking', async () 
 })
 
 test('a projection that throws does not blank the tab', async () => {
+  currentLocale = 'zh'
   const { React, render } = harness()
   const captured = await loadBundle(React)
   serve({ ok: true, value: PAYLOAD })
