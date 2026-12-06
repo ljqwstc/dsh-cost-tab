@@ -28,13 +28,16 @@ Token classes stay disjoint: uncached input, cache read, cache write, and output
 
 ## Install
 
+Not on npm yet. Clone the repository, then install the directory from inside the app:
+
 ```bash
-dsh plugin add dsh-cost-tab
+git clone https://github.com/ljqwstc/dsh-cost-tab.git
 ```
 
-Or in the app: **Plugins** → **Add plugin** → paste the package name.
+**Plugins** → **Add plugin** → choose the cloned `dsh-cost-tab` directory. A local
+directory is linked, so editing it takes effect on the next reload.
 
-Then open any conversation and click **费用** in the tab strip, between 上下文 and 编队.
+Then refresh the page and click **费用** in the tab strip, between 上下文 and 编队.
 
 ## What you see
 
