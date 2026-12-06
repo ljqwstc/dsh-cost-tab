@@ -281,6 +281,12 @@ test('the panel renders the tree total, the split, and every subagent', async ()
   // An unpriced model is named rather than hidden.
   assert.match(strings, /router \/ dp/)
   assert.match(strings, /价格表里没有这个模型/)
+  // Token classes are labelled: a dictionary read that bypassed the translator
+  // would render the word "undefined" here instead of a label.
+  assert.doesNotMatch(strings, /undefined/)
+  assert.match(strings, /未缓存输入/)
+  assert.match(strings, /缓存读取/)
+  assert.match(strings, /输出/)
 })
 
 test('a session with no usage says so instead of showing a bare zero', async () => {
