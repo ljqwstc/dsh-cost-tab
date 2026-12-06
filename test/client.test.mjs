@@ -383,3 +383,31 @@ test('a projection that throws does not blank the tab', async () => {
   const strings = stringsOf((await render(panel, props)).element).join(' | ')
   assert.match(strings, /本会话花费/)
 })
+
+test('the subagent card counts only the children, not the whole tree', async () => {
+  currentLocale = 'zh'
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  const strings = stringsOf((await render(panel, PROPS())).element).join(' | ')
+  // The fixture's tree holds 1555 requests, of which the child owns 55. Showing
+  // 1555 on the subagent card would read as the children's count.
+  assert.match(strings, /1 个会话 · 55 次请求/)
+  assert.doesNotMatch(strings, /1 个会话 · 1,555 次请求/)
+})
+
+test('a Chinese interface shows yuan even without a locale prop', async () => {
+  currentLocale = 'zh'
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  // Only the translator is supplied, as the real slot does.
+  const props = { sessionId: 'abc', useProjection: () => undefined }
+  const strings = stringsOf((await render(panel, props)).element).join(' | ')
+  assert.match(strings, /¥71\.81/)
+  assert.doesNotMatch(strings, /\$71\.81/)
+})
