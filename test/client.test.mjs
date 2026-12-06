@@ -323,3 +323,34 @@ test('the panel starts exactly one poll timer per mount', async () => {
   // the host on every state change.
   assert.equal(intervals.length, 1)
 })
+
+test('a host without useProjection still renders instead of blanking', async () => {
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  // An older slot contract may not pass the selector at all. The panel must
+  // still render, and must not skip a hook to get there.
+  const props = { sessionId: 'abc', locale: { getLocale: () => ({ active: 'zh' }) } }
+  const strings = stringsOf((await render(panel, props)).element).join(' | ')
+  assert.match(strings, /本会话花费/)
+  assert.match(strings, /¥71\.81/)
+})
+
+test('a projection that throws does not blank the tab', async () => {
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  const props = {
+    sessionId: 'abc',
+    // A projection the plugin does not understand: reading it must not throw
+    // out of render.
+    useProjection: () => ({ counts: undefined }),
+    locale: { getLocale: () => ({ active: 'zh' }) },
+  }
+  const strings = stringsOf((await render(panel, props)).element).join(' | ')
+  assert.match(strings, /本会话花费/)
+})
