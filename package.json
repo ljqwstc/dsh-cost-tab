@@ -1,0 +1,70 @@
+{
+  "name": "dsh-session-cost",
+  "version": "0.1.0",
+  "description": "A 费用 tab beside Chat and Trajectory: what this session cost, every subagent included, priced by the model the session actually ran.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "ljqwstc",
+    "url": "https://github.com/ljqwstc"
+  },
+  "homepage": "https://github.com/ljqwstc/dsh-session-cost",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ljqwstc/dsh-session-cost.git"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cost",
+    "token",
+    "pricing",
+    "subagent",
+    "费用"
+  ],
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/prices.json",
+    "lib/pricing.js",
+    "lib/scan.js",
+    "scripts/build-prices.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.0-rc.2+": "compatible",
+        "0.2.1-rc.2+": "compatible",
+        "0.2.2-rc.1+": "compatible"
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  }
+}

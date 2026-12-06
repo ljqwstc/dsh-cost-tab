@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session cost",
+    "description": "A 费用 tab beside Chat and Trajectory: what this session cost, every level of subagent included, priced by the model the session actually ran.",
+    "detail": "docs/DETAIL.md"
+  }
+}
