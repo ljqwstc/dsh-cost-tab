@@ -2,5 +2,5 @@
 # (a plain Cordis plugin); the `dsh.client` declaration in package.json makes
 # the web app load ./client as the browser half.
 - insert:
-    - id: dsh-session-cost
-      name: dsh-session-cost
+    - id: dsh-cost-tab
+      name: dsh-cost-tab

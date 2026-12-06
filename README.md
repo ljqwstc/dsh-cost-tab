@@ -1,4 +1,4 @@
-# dsh-session-cost
+# dsh-cost-tab
 
 A **费用** tab beside 对话 and 轨迹 in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): what the current session cost, every level of subagent included, priced by the model the session actually ran.
 
@@ -29,7 +29,7 @@ Token classes stay disjoint: uncached input, cache read, cache write, and output
 ## Install
 
 ```bash
-dsh plugin add dsh-session-cost
+dsh plugin add dsh-cost-tab
 ```
 
 Or in the app: **Plugins** → **Add plugin** → paste the package name.

@@ -1,5 +1,5 @@
 {
-  "name": "dsh-session-cost",
+  "name": "dsh-cost-tab",
   "version": "0.1.0",
   "description": "A 费用 tab beside Chat and Trajectory: what this session cost, every subagent included, priced by the model the session actually ran.",
   "type": "module",
@@ -8,10 +8,10 @@
     "name": "ljqwstc",
     "url": "https://github.com/ljqwstc"
   },
-  "homepage": "https://github.com/ljqwstc/dsh-session-cost",
+  "homepage": "https://github.com/ljqwstc/dsh-cost-tab",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ljqwstc/dsh-session-cost.git"
+    "url": "git+https://github.com/ljqwstc/dsh-cost-tab.git"
   },
   "keywords": [
     "dsh",
