@@ -43,7 +43,8 @@ Then refresh the page and click **费用** in the tab strip, between 上下文 a
 
 - **Total** for the whole tree, with this agent's own share beside it.
 - **Subagents**, one row each, with depth, origin, request count, tokens, and its own money.
-- **Models** behind each row, with the rate that priced them.
+- **Token counts at a glance**: `16.7M` and `199K` rather than `16,740,992` and `199,424`, with the exact figure on hover. Request and session counts stay exact, because their digits still mean something.
+- **Models** behind each row, with the basis it was matched on, the card actually billed, its rate per million tokens, and how many of its requests were at peak.
 - **Unpriced models**, named with a reason, rather than quietly dropped from the total.
 - **DeepSeek peak note**, so a doubled figure is explained rather than surprising.
 

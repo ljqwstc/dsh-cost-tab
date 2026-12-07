@@ -187,6 +187,17 @@ function stringsOf(node, out = []) {
   return out
 }
 
+/** Every `title` attribute in a rendered tree: what a hover would show. */
+function titlesOf(node, out = []) {
+  if (node === null || node === undefined || typeof node !== 'object') return out
+  if (Array.isArray(node)) { node.forEach((child) => titlesOf(child, out)); return out }
+  const title = node.props?.title
+  if (typeof title === 'string') out.push(title)
+  if (node.children) titlesOf(node.children, out)
+  if (node.props?.children) titlesOf(node.props.children, out)
+  return out
+}
+
 const PROPS = (sessionId = 'abc') => ({
   sessionId,
   useProjection: () => undefined,
@@ -200,7 +211,20 @@ const PAYLOAD = {
     cost: 2.7498,
     requests: 265,
     tokens: { uncached: 1000, cacheRead: 90000, cacheWrite: 0, output: 5000 },
-    models: [{ provider: 'magpie', model: 'group/deepseek-v4.1-flash-cn', cost: 2.7498, requests: 265 }],
+    models: [{
+      provider: 'magpie',
+      model: 'group/deepseek-v4.1-flash-cn',
+      cost: 2.7498,
+      requests: 265,
+      tokens: { uncached: 1000, cacheRead: 90000, cacheWrite: 0, output: 5000 },
+      via: 'catalogue',
+      confidence: 'medium',
+      resolvedProvider: 'deepseek',
+      resolvedModel: 'deepseek-v4.1-flash',
+      rate: { miss: 0.3, out: 1.2, hit: 0.03, write: 0.3 },
+      peakRequests: 265,
+      offPeakRequests: 0,
+    }],
   },
   tree: {
     cost: 10.4077,
@@ -396,6 +420,77 @@ test('the subagent card counts only the children, not the whole tree', async () 
   // 1555 on the subagent card would read as the children's count.
   assert.match(strings, /1 个会话 · 55 次请求/)
   assert.doesNotMatch(strings, /1 个会话 · 1,555 次请求/)
+})
+
+test('token counts are abbreviated to the magnitude they are read at', async () => {
+  currentLocale = 'zh'
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  // Sixteen million cache reads, as a long session actually reports them.
+  serve({
+    ok: true,
+    value: {
+      ...PAYLOAD,
+      own: { ...PAYLOAD.own, tokens: { uncached: 199_424, cacheRead: 16_740_992, cacheWrite: 0, output: 51_110 } },
+      tree: { ...PAYLOAD.tree, subagents: [] },
+    },
+  })
+
+  const { panel } = applyWithStubs(captured.exports)
+  const element = (await render(panel, PROPS())).element
+  const strings = stringsOf(element).join(' | ')
+
+  // A million-scale figure is understood at a glance; digit-separated it has to
+  // be counted.
+  assert.match(strings, /缓存读取 16\.7M/)
+  assert.match(strings, /未缓存输入 199K/)
+  assert.match(strings, /输出 51\.1K/)
+  // The exact figure is still there, on hover.
+  assert.doesNotMatch(strings, /16,740,992/)
+  assert.ok(titlesOf(element).includes('缓存读取 16,740,992'))
+  // Request counts stay exact: they are small enough to mean something as-is.
+  assert.match(strings, /265 次请求/)
+})
+
+test('the current agent\'s model row shows its own token split', async () => {
+  currentLocale = 'zh'
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  const strings = stringsOf((await render(panel, PROPS())).element).join(' | ')
+
+  // The subagent rows always showed tokens; the current agent's model table did
+  // not, which read as "this session has no token figures at all" whenever the
+  // session ran on a single model. The card above renders the same figures, so
+  // counting proves the model row is a second, independent occurrence rather
+  // than the card's output being mistaken for it.
+  const occurrences = strings.split('缓存读取 90K').length - 1
+  assert.equal(occurrences, 2, 'the model row should repeat the split the card shows')
+  assert.match(strings, /未缓存输入 1K/)
+  assert.match(strings, /输出 5K/)
+})
+
+test('a model row names the card it was billed against, and that card\'s rate', async () => {
+  currentLocale = 'zh'
+  const { React, render } = harness()
+  const captured = await loadBundle(React)
+  serve({ ok: true, value: PAYLOAD })
+
+  const { panel } = applyWithStubs(captured.exports)
+  const strings = stringsOf((await render(panel, PROPS())).element).join(' | ')
+
+  // The route name is not in any catalogue; the money comes from a vendor card.
+  // Saying which card, and how confidently, is the difference between a figure
+  // the reader can judge and one they have to trust.
+  assert.match(strings, /按型号匹配到官方价 · 中置信/)
+  assert.match(strings, /按 deepseek-v4\.1-flash 计价/)
+  // The rate is on screen, so the cost column can be checked by hand. Yuan at
+  // 6.9: 0.3 → 2.07, 0.03 → 0.21, 1.2 → 8.28.
+  assert.match(strings, /输入 2\.07 · 缓存读 0\.21 · 输出 8\.28 元\/百万 Token/)
+  // Peak pricing is per request, and this model's requests all billed at peak.
+  assert.match(strings, /其中 265 次峰时（×2）/)
 })
 
 test('a Chinese interface shows yuan even without a locale prop', async () => {
